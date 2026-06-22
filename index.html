@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Classification Visualizer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        h3 {
+            margin-top: 0;
+            color: #1e293b;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        .canvas-area {
+            width: 100%;
+            height: 200px;
+            background: #f1f5f9;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            padding: 20px 0;
+        }
+        svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        
+        .axis-line {
+            stroke: #94a3b8;
+            stroke-width: 4;
+            stroke-linecap: round;
+        }
+        .data-dot {
+            fill: #94a3b8; /* Default grey */
+            stroke: white;
+            stroke-width: 2;
+            transition: fill 0.6s ease;
+        }
+        .divider {
+            stroke: #334155;
+            stroke-width: 2;
+            stroke-dasharray: 6 4;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .divider-label {
+            font-size: 12px;
+            font-weight: bold;
+            fill: #475569;
+            opacity: 0;
+            text-anchor: middle;
+            transition: opacity 0.6s;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-family: monospace;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+            background: #e2e8f0;
+            color: #475569;
+        }
+        button:hover { background: #cbd5e1; }
+        button.active { background: #1e293b; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        
+        .explanation {
+            background: #e0f2fe;
+            border-left: 4px solid #0284c7;
+            padding: 15px;
+            border-radius: 4px;
+            color: #0369a1;
+            font-size: 0.95rem;
+            text-align: center;
+            line-height: 1.5;
+            min-height: 70px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>Data Classification Visualizer (3 Classes)</h3>
+    
+    <div class="canvas-area">
+        <svg viewBox="0 0 600 150">
+            <line class="axis-line" x1="50" y1="100" x2="550" y2="100"></line>
+            <text x="50" y="125" fill="#64748b" font-size="12" text-anchor="middle">0</text>
+            <text x="550" y="125" fill="#64748b" font-size="12" text-anchor="middle">100</text>
+            
+            <circle class="data-dot" cx="75" cy="100" r="8" id="pt-1" data-val="5"></circle>
+            <circle class="data-dot" cx="90" cy="100" r="8" id="pt-2" data-val="8"></circle>
+            <circle class="data-dot" cx="110" cy="100" r="8" id="pt-3" data-val="12"></circle>
+            <circle class="data-dot" cx="125" cy="100" r="8" id="pt-4" data-val="15"></circle>
+            <circle class="data-dot" cx="150" cy="100" r="8" id="pt-5" data-val="20"></circle>
+            <circle class="data-dot" cx="170" cy="100" r="8" id="pt-6" data-val="24"></circle>
+            <circle class="data-dot" cx="190" cy="100" r="8" id="pt-7" data-val="28"></circle>
+            <circle class="data-dot" cx="225" cy="100" r="8" id="pt-8" data-val="35"></circle>
+            
+            <circle class="data-dot" cx="460" cy="100" r="8" id="pt-9" data-val="82"></circle>
+            <circle class="data-dot" cx="525" cy="100" r="8" id="pt-10" data-val="95"></circle>
+
+            <g id="div-group-1">
+                <line class="divider" id="div-1" x1="0" y1="40" x2="0" y2="110"></line>
+                <text class="divider-label" id="div-lbl-1" x="0" y="30"></text>
+            </g>
+            <g id="div-group-2">
+                <line class="divider" id="div-2" x1="0" y1="40" x2="0" y2="110"></line>
+                <text class="divider-label" id="div-lbl-2" x="0" y="30"></text>
+            </g>
+        </svg>
+    </div>
+
+    <div class="controls">
+        <button id="btn-eq" onclick="applyScheme('equal')">Equal Intervals</button>
+        <button id="btn-qu" onclick="applyScheme('quantiles')">Quantiles</button>
+        <button id="btn-nb" onclick="applyScheme('natural')">Natural Breaks</button>
+        <button id="btn-reset" onclick="applyScheme('reset')" class="active">Reset</button>
+    </div>
+    
+    <div class="explanation" id="explanation">
+        <b>Raw Data:</b> Here are 10 municipalities plotted by population density. Notice how most are clustered at the low end, with two extreme urban outliers. Click a scheme to slice them into 3 distinct color classes.
+    </div>
+</div>
+
+<script>
+    const colors = {
+        default: '#94a3b8',
+        bin1: '#fca5a5', // Light Red
+        bin2: '#ef4444', // Medium Red
+        bin3: '#7f1d1d'  // Dark Red
+    };
+
+    function updateDividers(pos1, pos2, label1, label2) {
+        const div1 = document.getElementById('div-1');
+        const div2 = document.getElementById('div-2');
+        const lbl1 = document.getElementById('div-lbl-1');
+        const lbl2 = document.getElementById('div-lbl-2');
+
+        if (pos1 === 0) {
+            div1.style.opacity = 0; div2.style.opacity = 0;
+            lbl1.style.opacity = 0; lbl2.style.opacity = 0;
+            div1.style.transform = `translateY(-20px)`;
+            div2.style.transform = `translateY(-20px)`;
+        } else {
+            // X mapping: 50 + (val * 5)
+            const x1 = 50 + (pos1 * 5);
+            const x2 = 50 + (pos2 * 5);
+            
+            div1.setAttribute('x1', x1); div1.setAttribute('x2', x1);
+            div2.setAttribute('x1', x2); div2.setAttribute('x2', x2);
+            lbl1.setAttribute('x', x1); lbl2.setAttribute('x', x2);
+            
+            lbl1.textContent = label1; lbl2.textContent = label2;
+
+            div1.style.opacity = 1; div2.style.opacity = 1;
+            lbl1.style.opacity = 1; lbl2.style.opacity = 1;
+            div1.style.transform = `translateY(0)`;
+            div2.style.transform = `translateY(0)`;
+        }
+    }
+
+    function colorDots(b1Max, b2Max) {
+        for (let i = 1; i <= 10; i++) {
+            const dot = document.getElementById(`pt-${i}`);
+            const val = parseFloat(dot.getAttribute('data-val'));
+            
+            if (b1Max === 0) {
+                dot.style.fill = colors.default;
+            } else if (val <= b1Max) {
+                dot.style.fill = colors.bin1;
+            } else if (val <= b2Max) {
+                dot.style.fill = colors.bin2;
+            } else {
+                dot.style.fill = colors.bin3;
+            }
+        }
+    }
+
+    function applyScheme(type) {
+        document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        const exp = document.getElementById('explanation');
+
+        if (type === 'equal') {
+            document.getElementById('btn-eq').classList.add('active');
+            updateDividers(33.3, 66.6, '33.3', '66.6');
+            colorDots(33.3, 66.6);
+            exp.innerHTML = "<b>Equal Intervals:</b> Divides the number line perfectly into thirds. <i>Result:</i> The massive low cluster is entirely trapped in Bin 1, Bin 2 is completely empty, and the outliers get Bin 3. The map will look totally washed out!";
+        } else if (type === 'quantiles') {
+            document.getElementById('btn-qu').classList.add('active');
+            updateDividers(13.5, 26, '13.5', '26.0'); // Approx between 3rd/4th and 6th/7th
+            colorDots(13.5, 26);
+            exp.innerHTML = "<b>Quantiles:</b> Forces exactly 3 or 4 dots into each bin. <i>Result:</i> Very balanced colors on the map. But notice how mathematically close the dots in Bin 1 and 2 are compared to the massive spread in Bin 3.";
+        } else if (type === 'natural') {
+            document.getElementById('btn-nb').classList.add('active');
+            updateDividers(17.5, 60, '17.5', '60.0');
+            colorDots(17.5, 60);
+            exp.innerHTML = "<b>Natural Breaks:</b> Hunts for natural gaps in the data to group similar values. <i>Result:</i> It successfully identifies the 'lowest' cluster, the 'mid' cluster, and perfectly isolates the extreme urban outliers.";
+        } else {
+            document.getElementById('btn-reset').classList.add('active');
+            updateDividers(0, 0, '', '');
+            colorDots(0, 0);
+            exp.innerHTML = "<b>Raw Data:</b> Here are 10 municipalities plotted by population density. Notice how most are clustered at the low end, with two extreme urban outliers. Click a scheme to slice them into 3 distinct color classes.";
+        }
+    }
+</script>
+
+</body>
+</html>
